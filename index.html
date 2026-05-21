@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>FlyerSpace | Modern Event Showcase Platform</title>
+  <!-- Google Fonts + Tailwind + Font Awesome -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <!-- QR Code Library -->
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <style>
+    * { font-family: 'Inter', 'Montserrat', sans-serif; }
+    body { transition: background 0.3s, color 0.2s; }
+    /* custom glassmorphism */
+    .glass-card {
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,0.2);
+      box-shadow: 0 8px 32px 0 rgba(31,38,135,0.2);
+    }
+    .dark .glass-card {
+      background: rgba(15, 25, 45, 0.7);
+      border-color: rgba(255,255,255,0.1);
+    }
+    .floating {
+      animation: float 6s ease-in-out infinite;
+    }
+    @keyframes float {
+      0% { transform: translateY(0px); }
+      50% { transform: translateY(-15px); }
+      100% { transform: translateY(0px); }
+    }
+    .fade-up {
+      opacity: 0;
+      transform: translateY(30px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+    .fade-up.appear {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .qr-hover:hover {
+      transform: scale(1.05) rotate(1deg);
+      transition: transform 0.3s ease;
+    }
+    .card-hover {
+      transition: all 0.3s ease;
+    }
+    .card-hover:hover {
+      transform: translateY(-8px);
+      box-shadow: 0 20px 35px -12px rgba(0,0,0,0.25);
+    }
+    .drag-active {
+      border: 2px dashed #6366f1;
+      background: rgba(99,102,241,0.1);
+    }
+    /* Hide scrollbar but keep functionality */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    /* mobile-first grid improvements */
+    @media (max-width: 640px) {
+      .grid-cols-responsive { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body class="bg-gray-50 dark:bg-gray-900 text-gray-800 dark:text-gray-100 transition-colors">
+
+  <!-- DARK MODE TOGGLE & FLOATING ACTION -->
+  <div class="fixed top-4 right-4 z-50 flex gap-2">
+    <button id="darkModeToggle" class="bg-white dark:bg-gray-800 shadow-lg rounded-full p-3 text-xl hover:scale-105 transition">
+      <i class="fas fa-moon dark:hidden"></i>
+      <i class="fas fa-sun hidden dark:inline"></i>
+    </button>
+  </div>
+
+  <!-- HERO SECTION -->
+  <header class="relative overflow-hidden bg-gradient-to-br from-indigo-600 via-purple-700 to-pink-600 text-white">
+    <div class="absolute inset-0 opacity-20">
+      <div class="absolute top-20 left-10 w-72 h-72 bg-white rounded-full blur-3xl floating"></div>
+      <div class="absolute bottom-20 right-10 w-96 h-96 bg-yellow-300 rounded-full blur-3xl floating" style="animation-delay: 2s;"></div>
+    </div>
+    <div class="container mx-auto px-5 py-16 md:py-24 relative z-10">
+      <div class="flex flex-col md:flex-row items-center gap-12">
+        <div class="flex-1 text-center md:text-left fade-up" id="heroText">
+          <span class="inline-flex gap-2 bg-white/20 backdrop-blur-sm rounded-full px-4 py-1.5 text-sm font-semibold mb-6"><i class="fas fa-bolt"></i> Instant Event Launch</span>
+          <h1 class="text-4xl md:text-6xl font-extrabold leading-tight mb-4">Upload Your Event Flyer & Share Instantly</h1>
+          <p class="text-lg md:text-xl text-white/80 mb-8">Create a beautiful event landing page with flyers, QR codes, location, tickets, and social links in minutes.</p>
+          <div class="flex flex-wrap justify-center md:justify-start gap-4">
+            <button id="scrollToUploadBtn" class="bg-white text-indigo-700 px-6 py-3 rounded-full font-bold shadow-lg hover:shadow-xl hover:scale-105 transition flex items-center gap-2"><i class="fas fa-cloud-upload-alt"></i> Upload Event</button>
+            <button id="exploreEventsBtn" class="bg-transparent border-2 border-white px-6 py-3 rounded-full font-semibold hover:bg-white/20 transition"><i class="fas fa-compass"></i> Explore Events</button>
+            <button id="genQrHeroBtn" class="bg-black/30 backdrop-blur-sm px-6 py-3 rounded-full font-semibold hover:bg-black/40 transition"><i class="fas fa-qrcode"></i> Generate QR Code</button>
+          </div>
+          <div class="flex flex-wrap gap-3 justify-center md:justify-start mt-8 text-sm font-medium">
+            <span class="bg-white/20 px-3 py-1 rounded-full"><i class="fas fa-mobile-alt"></i> Mobile Friendly</span>
+            <span class="bg-white/20 px-3 py-1 rounded-full"><i class="fas fa-qrcode"></i> QR Ready</span>
+            <span class="bg-white/20 px-3 py-1 rounded-full"><i class="fas fa-rocket"></i> Fast Upload</span>
+            <span class="bg-white/20 px-3 py-1 rounded-full"><i class="fas fa-share-alt"></i> Social Sharing</span>
+            <span class="bg-white/20 px-3 py-1 rounded-full"><i class="fas fa-gem"></i> Free Event Listing</span>
+          </div>
+        </div>
+        <div class="flex-1 relative flex justify-center">
+          <div class="relative w-64 h-64 md:w-80 md:h-80 bg-white/10 rounded-3xl backdrop-blur-sm shadow-2xl flex items-center justify-center floating">
+            <i class="fas fa-calendar-alt text-7xl text-white/70"></i>
+            <div class="absolute -top-5 -right-5 w-20 h-20 bg-yellow-400 rounded-2xl shadow-xl flex items-center justify-center text-black font-bold text-xs">FLYER</div>
+            <div class="absolute -bottom-4 -left-4 w-16 h-16 bg-indigo-500 rounded-full flex items-center justify-center"><i class="fas fa-qrcode text-white text-2xl"></i></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- auto-slider trending events indicator -->
+    <div class="bg-black/20 py-2 backdrop-blur-sm overflow-hidden whitespace-nowrap">
+      <div class="inline-flex animate-pulse gap-6 px-6 text-sm font-medium"><i class="fas fa-fire"></i> Trending: Tech Summit • Music Fest • Art Gala • Startup Pitch • </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER: UPLOAD + LIVE PREVIEW SECTION -->
+  <div class="container mx-auto px-4 py-12 max-w-7xl">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      <!-- UPLOAD FORM CARD -->
+      <div class="glass-card rounded-2xl p-5 md:p-6 shadow-xl transition-all" id="uploadFormContainer">
+        <h2 class="text-2xl font-bold mb-4 flex items-center gap-2"><i class="fas fa-pen-ruler text-indigo-500"></i> Event Details</h2>
+        <form id="eventForm" class="space-y-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <input type="text" id="eventName" placeholder="Event Name *" class="w-full p-3 rounded-xl bg-white/60 dark:bg-gray-800/80 border border-gray-300 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <select id="category" class="w-full p-3 rounded-xl bg-white/60 dark:bg-gray-800/80 border">
+              <option>Conference</option><option>Music</option><option>Church</option><option>Business</option><option>Webinar</option><option>Festival</option><option>Party</option>
+            </select>
+            <input type="date" id="eventDate" class="w-full p-3 rounded-xl">
+            <input type="time" id="eventTime" class="w-full p-3 rounded-xl">
+            <input type="text" id="venue" placeholder="Venue" class="w-full p-3 rounded-xl">
+            <input type="text" id="city" placeholder="City" class="w-full p-3 rounded-xl">
+            <input type="text" id="organizerName" placeholder="Organizer Name" class="w-full p-3 rounded-xl">
+            <input type="email" id="organizerEmail" placeholder="Organizer Email" class="w-full p-3 rounded-xl">
+          </div>
+          <textarea id="description" rows="3" placeholder="Event description, guests, activities, sponsors..." class="w-full p-3 rounded-xl"></textarea>
+          
+          <!-- Drag & Drop Flyer Upload -->
+          <div id="dropZone" class="border-2 border-dashed border-indigo-300 dark:border-indigo-500 rounded-xl p-5 text-center cursor-pointer transition hover:bg-indigo-50/20">
+            <i class="fas fa-cloud-upload-alt text-3xl text-indigo-400 mb-2"></i>
+            <p class="text-sm">Drag & Drop Flyer Image (JPG, PNG, WEBP) or <span class="text-indigo-600 font-semibold">Browse</span></p>
+            <input type="file" id="flyerInput" accept="image/jpeg,image/png,image/webp" class="hidden">
+            <div id="flyerPreview" class="mt-2 hidden"><img id="flyerImgPreview" class="h-24 rounded-lg shadow mx-auto"></div>
+          </div>
+          
+          <!-- QR Code Upload / Generator -->
+          <div class="bg-gray-100 dark:bg-gray-800/50 p-4 rounded-xl">
+            <label class="font-semibold flex items-center gap-2"><i class="fas fa-qrcode"></i> QR Code (Upload or Auto-Generate)</label>
+            <div class="flex flex-wrap gap-3 mt-2">
+              <input type="file" id="qrUploadInput" accept="image/png" class="text-sm">
+              <button type="button" id="generateQrBtn" class="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm"><i class="fas fa-magic"></i> Generate from Event URL</button>
+            </div>
+            <div id="qrPreviewArea" class="flex justify-center mt-3"><div id="dynamicQrCode"></div></div>
+          </div>
+          
+          <!-- Social Links -->
+          <div class="grid grid-cols-2 gap-3">
+            <input type="url" id="fbLink" placeholder="Facebook URL" class="p-2 rounded-lg">
+            <input type="url" id="igLink" placeholder="Instagram URL">
+            <input type="url" id="tiktokLink" placeholder="TikTok URL">
+            <input type="url" id="whatsappLink" placeholder="WhatsApp Group Link">
+            <input type="url" id="ticketLink" placeholder="Ticket / Eventbrite Link" class="col-span-2">
+          </div>
+          
+          <div class="flex gap-4 mt-4">
+            <button type="button" id="previewBtn" class="flex-1 bg-gray-700 text-white py-3 rounded-xl font-semibold hover:bg-gray-800 transition"><i class="fas fa-eye"></i> Preview Event</button>
+            <button type="button" id="publishEventBtn" class="flex-1 bg-gradient-to-r from-indigo-600 to-purple-600 text-white py-3 rounded-xl font-semibold hover:scale-[1.02] transition shadow-lg"><i class="fas fa-check-circle"></i> Publish Event</button>
+          </div>
+          <div id="toastMsg" class="text-center text-sm font-medium hidden"></div>
+        </form>
+      </div>
+      
+      <!-- LIVE EVENT PREVIEW (Real-time) -->
+      <div class="glass-card rounded-2xl p-5 md:p-6 shadow-xl">
+        <h2 class="text-2xl font-bold mb-3 flex items-center gap-2"><i class="fas fa-eye"></i> Live Preview</h2>
+        <div id="livePreviewCard" class="bg-white dark:bg-gray-800 rounded-2xl overflow-hidden shadow-md transition-all">
+          <div id="previewFlyerArea" class="h-40 bg-gradient-to-r from-purple-300 to-indigo-300 flex items-center justify-center text-gray-600 text-sm">Flyer preview appears here</div>
+          <div class="p-4">
+            <h3 id="previewTitle" class="text-xl font-bold">Event Title</h3>
+            <p id="previewDateTime" class="text-sm text-gray-500"><i class="far fa-calendar-alt"></i> Date & Time</p>
+            <p id="previewVenue" class="text-sm"><i class="fas fa-map-marker-alt"></i> Venue, City</p>
+            <div id="previewQr" class="flex justify-center my-3 w-24 mx-auto"></div>
+            <p id="previewDesc" class="text-xs line-clamp-2 text-gray-600 dark:text-gray-300">Description preview...</p>
+            <div class="flex gap-3 mt-3 justify-center">
+              <i class="fab fa-whatsapp text-green-500 text-xl"></i><i class="fab fa-facebook text-blue-600 text-xl"></i><i class="fab fa-instagram text-pink-500 text-xl"></i><i class="fab fa-twitter text-sky-500 text-xl"></i>
+            </div>
+            <div class="mt-3 text-center text-sm font-bold" id="countdownTimer">-- : -- : --</div>
+          </div>
+        </div>
+        <button id="expandFlyerBtn" class="mt-3 text-indigo-500 text-sm w-full text-center"><i class="fas fa-expand-alt"></i> Expand Flyer Modal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FEATURED EVENTS SECTION + SEARCH / FILTER -->
+  <div class="container mx-auto px-4 py-12">
+    <h2 class="text-3xl font-bold mb-2">🔥 Featured Events</h2>
+    <div class="flex flex-col md:flex-row justify-between gap-4 mb-6">
+      <input type="text" id="searchEvents" placeholder="Search by name, location, category..." class="flex-1 p-3 rounded-xl border dark:bg-gray-800">
+      <select id="categoryFilter" class="p-3 rounded-xl border dark:bg-gray-800">
+        <option value="">All Categories</option><option>Conference</option><option>Music</option><option>Church</option><option>Business</option><option>Webinar</option><option>Festival</option><option>Party</option>
+      </select>
+    </div>
+    <div id="eventsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+  </div>
+
+  <!-- FOOTER SECTION -->
+  <footer class="bg-gray-900 text-white mt-16 py-10">
+    <div class="container mx-auto px-6 grid grid-cols-1 md:grid-cols-4 gap-8">
+      <div><h3 class="font-bold text-xl">FlyerSpace</h3><p class="text-sm text-gray-400 mt-2">Showcase events professionally in minutes.</p></div>
+      <div><h4 class="font-semibold">Quick Links</h4><ul class="text-sm space-y-1 mt-2"><li>About</li><li>Contact</li><li>FAQ</li><li>Terms & Privacy</li></ul></div>
+      <div><h4 class="font-semibold">Social</h4><div class="flex gap-3 text-2xl mt-2"><i class="fab fa-instagram"></i><i class="fab fa-twitter"></i><i class="fab fa-tiktok"></i><i class="fab fa-whatsapp"></i></div></div>
+      <div><h4 class="font-semibold">Newsletter</h4><div class="flex mt-2"><input type="email" placeholder="Your email" class="p-2 rounded-l w-full text-black"><button class="bg-indigo-600 px-3 rounded-r"><i class="fas fa-paper-plane"></i></button></div></div>
+    </div>
+  </footer>
+
+  <!-- EVENT DETAILS MODAL (for view event) -->
+  <div id="eventModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4 overflow-auto">
+    <div class="bg-white dark:bg-gray-800 max-w-2xl w-full rounded-2xl p-5 relative max-h-[90vh] overflow-auto">
+      <button id="closeModal" class="absolute top-3 right-4 text-2xl">&times;</button>
+      <div id="modalContent"></div>
+    </div>
+  </div>
+
+  <script>
+    // ########## STATE ##########
+    let eventsArray = JSON.parse(localStorage.getItem('events') || '[]');
+    let currentFlyerDataUrl = null;
+    let currentQrDataUrl = null;
+    let qrCodeInstance = null;
+
+    // DOM elements
+    const dropZone = document.getElementById('dropZone');
+    const flyerInput = document.getElementById('flyerInput');
+    const flyerPreviewDiv = document.getElementById('flyerPreview');
+    const flyerImgPreview = document.getElementById('flyerImgPreview');
+    const previewFlyerArea = document.getElementById('previewFlyerArea');
+    const generateQrBtn = document.getElementById('generateQrBtn');
+    const dynamicQrDiv = document.getElementById('dynamicQrCode');
+    const publishBtn = document.getElementById('publishEventBtn');
+    const previewBtn = document.getElementById('previewBtn');
+    const eventsGridDiv = document.getElementById('eventsGrid');
+    const searchInput = document.getElementById('searchEvents');
+    const categoryFilter = document.getElementById('categoryFilter');
+
+    // Helper: update live preview from form values
+    function updateLivePreview() {
+      const name = document.getElementById('eventName').value || "Untitled Event";
+      const date = document.getElementById('eventDate').value || "TBD";
+      const time = document.getElementById('eventTime').value || "";
+      const venue = document.getElementById('venue').value || "Venue";
+      const city = document.getElementById('city').value || "City";
+      const desc = document.getElementById('description').value || "Description will appear here";
+      document.getElementById('previewTitle').innerText = name;
+      document.getElementById('previewDateTime').innerHTML = `<i class="far fa-calendar-alt"></i> ${date} ${time}`;
+      document.getElementById('previewVenue').innerHTML = `<i class="fas fa-map-marker-alt"></i> ${venue}, ${city}`;
+      document.getElementById('previewDesc').innerText = desc.substring(0, 100);
+      if (currentFlyerDataUrl) previewFlyerArea.innerHTML = `<img src="${currentFlyerDataUrl}" class="w-full h-40 object-cover">`;
+      else previewFlyerArea.innerHTML = `<div class="h-40 flex items-center justify-center bg-gray-200 dark:bg-gray-700">No Flyer</div>`;
+      // QR preview in live card
+      const qrContainer = document.getElementById('previewQr');
+      qrContainer.innerHTML = "";
+      if (currentQrDataUrl) {
+        const img = document.createElement('img');
+        img.src = currentQrDataUrl;
+        img.className = "w-24 h-24 mx-auto";
+        qrContainer.appendChild(img);
+      } else if (qrCodeInstance) {
+        // if QRCode object
+        const canvas = document.querySelector('#dynamicQrCode canvas');
+        if (canvas) qrContainer.appendChild(canvas.cloneNode(true));
+      } else {
+        qrContainer.innerHTML = "<div class='text-xs text-gray-400'>QR not set</div>";
+      }
+    }
+
+    // Auto update on input
+    const inputs = ['eventName','eventDate','eventTime','venue','city','description'];
+    inputs.forEach(id => document.getElementById(id)?.addEventListener('input', updateLivePreview));
+    
+    // Flyer upload
+    dropZone.addEventListener('click', () => flyerInput.click());
+    flyerInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) handleFlyerFile(file);
+    });
+    dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('drag-active'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-active'));
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault(); dropZone.classList.remove('drag-active');
+      const file = e.dataTransfer.files[0];
+      if (file && file.type.startsWith('image/')) handleFlyerFile(file);
+      else showToast("Please upload an image", "error");
+    });
+    function handleFlyerFile(file) {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        currentFlyerDataUrl = ev.target.result;
+        flyerImgPreview.src = currentFlyerDataUrl;
+        flyerPreviewDiv.classList.remove('hidden');
+        updateLivePreview();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // QR Generation from event URL (dummy URL)
+    generateQrBtn.addEventListener('click', () => {
+      const eventName = document.getElementById('eventName').value || "event";
+      const dummyUrl = `https://flyerspace.app/event/${encodeURIComponent(eventName)}-${Date.now()}`;
+      dynamicQrDiv.innerHTML = "";
+      new QRCode(dynamicQrDiv, { text: dummyUrl, width: 120, height: 120 });
+      setTimeout(() => {
+        const canvas = dynamicQrDiv.querySelector('canvas');
+        if (canvas) currentQrDataUrl = canvas.toDataURL();
+        updateLivePreview();
+        showToast("QR Code Generated!", "success");
+      }, 50);
+    });
+    // custom QR upload
+    document.getElementById('qrUploadInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if(file) {
+        const reader = new FileReader();
+        reader.onload = (ev) => { currentQrDataUrl = ev.target.result; updateLivePreview(); showToast("QR uploaded", "success"); };
+        reader.readAsDataURL(file);
+      }
+    });
+
+    // publish event
+    function publishEvent() {
+      const name = document.getElementById('eventName').value;
+      if(!name) { showToast("Event Name required", "error"); return; }
+      const newEvent = {
+        id: Date.now(),
+        name, category: document.getElementById('category').value,
+        date: document.getElementById('eventDate').value,
+        time: document.getElementById('eventTime').value,
+        venue: document.getElementById('venue').value,
+        city: document.getElementById('city').value,
+        organizer: document.getElementById('organizerName').value,
+        email: document.getElementById('organizerEmail').value,
+        description: document.getElementById('description').value,
+        flyer: currentFlyerDataUrl || null,
+        qrCode: currentQrDataUrl || null,
+        social: { fb: document.getElementById('fbLink').value, ig: document.getElementById('igLink').value, tiktok: document.getElementById('tiktokLink').value, whatsapp: document.getElementById('whatsappLink').value },
+        ticketLink: document.getElementById('ticketLink').value,
+        views: 0,
+        createdAt: new Date().toISOString()
+      };
+      eventsArray.unshift(newEvent);
+      localStorage.setItem('events', JSON.stringify(eventsArray));
+      renderEventsGrid();
+      showToast("Event published successfully!", "success");
+      updateLivePreview();
+      // reset optional? not needed
+    }
+    publishBtn.addEventListener('click', publishEvent);
+
+    function renderEventsGrid() {
+      const searchTerm = searchInput.value.toLowerCase();
+      const categoryVal = categoryFilter.value;
+      let filtered = eventsArray.filter(ev => 
+        (ev.name.toLowerCase().includes(searchTerm) || (ev.city && ev.city.toLowerCase().includes(searchTerm))) &&
+        (categoryVal === "" || ev.category === categoryVal)
+      );
+      eventsGridDiv.innerHTML = filtered.map(ev => `
+        <div class="bg-white dark:bg-gray-800 rounded-xl overflow-hidden shadow-md card-hover">
+          <div class="h-40 bg-cover bg-center" style="background-image: url('${ev.flyer || 'https://placehold.co/400x200?text=No+Flyer'}')"></div>
+          <div class="p-4">
+            <h3 class="font-bold text-lg">${ev.name}</h3>
+            <p class="text-sm text-gray-500"><i class="far fa-calendar"></i> ${ev.date} ${ev.time}</p>
+            <p class="text-sm"><i class="fas fa-map-pin"></i> ${ev.venue}, ${ev.city}</p>
+            <div class="flex justify-between items-center mt-3">
+              <i class="fas fa-qrcode text-indigo-500 text-xl"></i>
+              <button onclick="viewEventDetails(${ev.id})" class="bg-indigo-600 px-3 py-1 rounded text-white text-sm">View Event</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+    window.viewEventDetails = (id) => {
+      const event = eventsArray.find(e => e.id === id);
+      if(!event) return;
+      const modal = document.getElementById('eventModal');
+      document.getElementById('modalContent').innerHTML = `
+        <div class="space-y-3">
+          <img src="${event.flyer || 'https://placehold.co/600x300'}" class="w-full rounded-xl max-h-64 object-cover">
+          <h2 class="text-2xl font-bold">${event.name}</h2>
+          <p><i class="fas fa-calendar"></i> ${event.date} ${event.time} | ${event.venue}, ${event.city}</p>
+          <p class="text-gray-700 dark:text-gray-300">${event.description || "No description"}</p>
+          <div class="flex gap-4 justify-center">
+            ${event.qrCode ? `<img src="${event.qrCode}" class="w-28 h-28 qr-hover">` : '<div class="text-xs">No QR</div>'}
+          </div>
+          <div class="flex gap-4 justify-center text-2xl">
+            ${event.social?.fb ? `<a href="${event.social.fb}" target="_blank"><i class="fab fa-facebook text-blue-600"></i></a>` : ''}
+            ${event.social?.ig ? `<a href="${event.social.ig}" target="_blank"><i class="fab fa-instagram text-pink-500"></i></a>` : ''}
+            ${event.social?.whatsapp ? `<a href="${event.social.whatsapp}" target="_blank"><i class="fab fa-whatsapp text-green-500"></i></a>` : ''}
+          </div>
+          ${event.ticketLink ? `<a href="${event.ticketLink}" target="_blank" class="block bg-indigo-600 text-white text-center p-2 rounded-xl mt-3">Register Now</a>` : ''}
+          <button id="shareEventBtn" class="bg-gray-700 text-white p-2 rounded-xl w-full"><i class="fas fa-share-alt"></i> Share Event</button>
+        </div>
+      `;
+      modal.classList.remove('hidden'); modal.classList.add('flex');
+      document.getElementById('shareEventBtn')?.addEventListener('click', () => { alert("Share link: /event/"+event.id); });
+    };
+    document.getElementById('closeModal')?.addEventListener('click', () => { document.getElementById('eventModal').classList.add('hidden'); });
+    document.getElementById('expandFlyerBtn').addEventListener('click', () => { if(currentFlyerDataUrl) { const win=window.open(); win.document.write(`<img src="${currentFlyerDataUrl}" style="max-width:100%">`); } else alert("No flyer uploaded yet"); });
+    function showToast(msg, type) {
+      const toast = document.getElementById('toastMsg');
+      toast.innerText = msg;
+      toast.classList.remove('hidden');
+      toast.className = `text-center text-sm font-medium p-2 rounded-lg ${type==='success'?'bg-green-100 text-green-700':'bg-red-100 text-red-700'} transition`;
+      setTimeout(() => toast.classList.add('hidden'), 2500);
+    }
+    document.getElementById('exploreEventsBtn').addEventListener('click', () => document.getElementById('eventsGrid').scrollIntoView({behavior:'smooth'}));
+    document.getElementById('scrollToUploadBtn').addEventListener('click', () => document.getElementById('uploadFormContainer').scrollIntoView({behavior:'smooth'}));
+    document.getElementById('genQrHeroBtn').addEventListener('click', () => generateQrBtn.click());
+    
+    // Dark mode toggle
+    const darkToggle = document.getElementById('darkModeToggle');
+    darkToggle.addEventListener('click', () => { document.body.classList.toggle('dark'); localStorage.setItem('darkMode', document.body.classList.contains('dark')); });
+    if(localStorage.getItem('darkMode') === 'true') document.body.classList.add('dark');
+    
+    // initial render and preview
+    renderEventsGrid();
+    updateLivePreview();
+    // scroll animations
+    const fadeElements = document.querySelectorAll('.fade-up');
+    const observer = new IntersectionObserver((entries) => { entries.forEach(entry => { if(entry.isIntersecting) entry.target.classList.add('appear'); }); }, { threshold: 0.2 });
+    fadeElements.forEach(el => observer.observe(el));
+    // countdown timer example dynamic for live preview - static countdown for style
+    setInterval(() => {
+      const targetDate = new Date(); targetDate.setDate(targetDate.getDate() + 7);
+      const diff = Math.floor((targetDate - new Date())/1000);
+      if(diff>0){ const h = Math.floor(diff/3600); const m = Math.floor((diff%3600)/60); const s = diff%60; document.getElementById('countdownTimer').innerHTML = `⏰ ${h}h ${m}m ${s}s`; }
+      else document.getElementById('countdownTimer').innerHTML = "Event Started";
+    }, 1000);
+  </script>
+</body>
+</html>
